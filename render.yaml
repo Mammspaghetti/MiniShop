@@ -1,0 +1,18 @@
+# Blueprint Render : l'API Spring Boot de MiniShop
+# Le front est publié séparément sur GitHub Pages (npm run deploy dans front-react/)
+services:
+  - type: web
+    name: minishop-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./back/Dockerfile
+    dockerContext: ./back
+    healthCheckPath: /v3/api-docs
+    # ne redéployer que si le back change
+    buildFilter:
+      paths:
+        - back/**
+    envVars:
+      - key: CORS_ORIGINS
+        value: https://mammspaghetti.github.io
