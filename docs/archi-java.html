@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Back-end Java avec Spring</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : fiche de référence sur une colonne, le schéma en tête, puis les couches en grille de cartes */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #1c2230;
+  --muted: #5a6478;
+  --line: #d5dae3;
+  --accent: #b5651d;          /* café / Java */
+  --code-bg: #eef1f5;
+
+  --web: #2f6fd6;   --web-bg: #e6eefb;
+  --svc: #2e8a57;   --svc-bg: #e3f3ea;
+  --repo: #7a4fc9;  --repo-bg: #efe8fb;
+  --db: #1d8a8f;    --db-bg: #e0f3f3;
+  --ext: #8a6a2e;   --ext-bg: #f6eedd;
+
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa4b6; --line: #2e3644;
+    --accent: #e39a52; --code-bg: #222a35;
+    --web: #7fa9f0; --web-bg: #1c2a42;
+    --svc: #6cc493; --svc-bg: #183326;
+    --repo: #b394ee; --repo-bg: #2a2140;
+    --db: #5cc7cc; --db-bg: #143536;
+    --ext: #d8b06a; --ext-bg: #33291a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa4b6; --line: #2e3644;
+  --accent: #e39a52; --code-bg: #222a35;
+  --web: #7fa9f0; --web-bg: #1c2a42;
+  --svc: #6cc493; --svc-bg: #183326;
+  --repo: #b394ee; --repo-bg: #2a2140;
+  --db: #5cc7cc; --db-bg: #143536;
+  --ext: #d8b06a; --ext-bg: #33291a;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.6 var(--f-body);
+}
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 56px;
+}
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+code { font-family: var(--f-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre {
+  margin: 0; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.55;
+  background: var(--code-bg); border-radius: 6px; padding: 12px 14px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+.k { color: var(--accent); font-weight: 600; }
+.cm { color: var(--muted); }
+
+header { display: grid; gap: 12px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lead { font-size: 17px; color: var(--muted); }
+
+section { display: grid; gap: 20px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { color: var(--muted); }
+
+/* Schéma */
+.diagram {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; overflow-x: auto;
+}
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+svg text { font-family: var(--f-body); fill: var(--fg); }
+svg .t-annot { font-family: var(--f-mono); font-size: 11.5px; }
+svg .t-title { font-family: var(--f-display); font-size: 17px; font-weight: 700; }
+svg .t-sub { font-size: 12.5px; fill: var(--muted); }
+svg .t-mono { font-family: var(--f-mono); font-size: 12px; fill: var(--muted); }
+svg .t-label { font-family: var(--f-mono); font-size: 11.5px; fill: var(--muted); }
+svg .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .arrow-ext { stroke: var(--ext); stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; }
+svg .dash { stroke: var(--line); stroke-width: 1.4; fill: none; stroke-dasharray: 4 4; }
+svg .head { fill: var(--muted); }
+svg .head-ext { fill: var(--ext); }
+.b-web  { fill: var(--web-bg);  stroke: var(--web);  stroke-width: 1.5; }
+.b-svc  { fill: var(--svc-bg);  stroke: var(--svc);  stroke-width: 1.5; }
+.b-repo { fill: var(--repo-bg); stroke: var(--repo); stroke-width: 1.5; }
+.b-db   { fill: var(--db-bg);   stroke: var(--db);   stroke-width: 1.5; }
+.b-ext  { fill: var(--ext-bg);  stroke: var(--ext);  stroke-width: 1.5; }
+.b-note { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.b-app  { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 8 5; }
+.c-web { fill: var(--web) !important; }
+.c-svc { fill: var(--svc) !important; }
+.c-repo { fill: var(--repo) !important; }
+.c-db { fill: var(--db) !important; }
+.c-ext { fill: var(--ext) !important; }
+.c-accent { fill: var(--accent) !important; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px solid; }
+
+/* Cartes des couches */
+.layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.layer {
+  background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--c);
+  border-radius: 8px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0;
+}
+.layer .tag { font-family: var(--f-mono); font-size: 12px; color: var(--c); font-weight: 600; }
+.layer p { color: var(--muted); font-size: 14px; }
+.layer .warn { font-size: 13.5px; color: var(--fg); background: var(--ext-bg); border-radius: 6px; padding: 8px 10px; }
+
+/* Concepts */
+.concepts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; }
+.concept { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.concept p { font-size: 14.5px; }
+
+/* Trajet d'une requête */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: s; }
+.steps li {
+  counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px;
+  padding-block: 12px; border-bottom: 1px solid var(--line);
+}
+.steps li:last-child { border-bottom: 0; }
+.steps li::before {
+  content: counter(s); font-family: var(--f-mono); font-weight: 600; color: var(--accent);
+  width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent);
+  display: grid; place-items: center; font-size: 13px;
+}
+.steps b { font-weight: 600; }
+
+/* Tableaux */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* Exercices */
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.todo label {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; cursor: pointer;
+}
+.todo input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.todo input:checked + span { color: var(--muted); text-decoration: line-through; }
+.todo input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.todo small { display: block; color: var(--muted); font-size: 13px; text-decoration: none; }
+
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (max-width: 720px) {
+  .layers, .concepts { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Fiche d'apprentissage · MiniShop</div>
+  <h1>Construire un back-end Java avec Spring Boot</h1>
+  <p class="lead">Une application Spring Boot se découpe en couches. Chaque couche a un seul rôle et n'appelle que celle du dessous. Le schéma ci-dessous montre le trajet d'une requête, de React jusqu'à la base de données.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <h2>Le schéma</h2>
+    <p>Le chemin plein est l'architecture classique. Le chemin en pointillés orange est ce que fait MiniShop aujourd'hui : il appelle une API externe au lieu de sa propre base.</p>
+  </div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 820 700" role="img" aria-labelledby="dg-title">
+      <title id="dg-title">Architecture en couches d'une application Spring Boot : React, Controller, Service, Repository, base H2, et l'appel externe vers EscuelaJS</title>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="head"/>
+        </marker>
+        <marker id="ah-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="head-ext"/>
+        </marker>
+      </defs>
+
+      <!-- Front -->
+      <rect x="40" y="16" width="360" height="66" rx="8" class="b-web"/>
+      <text x="58" y="42" class="t-title c-web">Front React</text>
+      <text x="170" y="42" class="t-sub">navigateur · port 5173</text>
+      <text x="58" y="66" class="t-mono">fetch("http://localhost:8080/products/3")</text>
+
+      <!-- Front -> Controller -->
+      <line x1="200" y1="82" x2="200" y2="176" class="arrow" marker-end="url(#ah)"/>
+      <line x1="240" y1="176" x2="240" y2="82" class="arrow" marker-end="url(#ah)"/>
+      <text x="252" y="116" class="t-label">requête HTTP ↓</text>
+      <text x="252" y="132" class="t-label">réponse JSON ↑</text>
+
+      <!-- Conteneur Spring Boot -->
+      <rect x="20" y="146" width="560" height="448" rx="12" class="b-app"/>
+      <text x="36" y="166" class="t-annot c-accent">Application Spring Boot · port 8080 · Tomcat intégré</text>
+
+      <!-- Controller -->
+      <rect x="40" y="178" width="360" height="80" rx="8" class="b-web"/>
+      <text x="58" y="200" class="t-mono c-web">@RestController</text>
+      <text x="58" y="224" class="t-title">ProductController</text>
+      <text x="58" y="246" class="t-sub">Reçoit la requête, renvoie la réponse en JSON</text>
+
+      <!-- Controller -> Service -->
+      <line x1="220" y1="258" x2="220" y2="296" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- Service -->
+      <rect x="40" y="298" width="360" height="80" rx="8" class="b-svc"/>
+      <text x="58" y="320" class="t-mono c-svc">@Service</text>
+      <text x="58" y="344" class="t-title">ProductService</text>
+      <text x="58" y="366" class="t-sub">Logique métier : règles, calculs, vérifications</text>
+
+      <!-- Service -> Repository -->
+      <line x1="220" y1="378" x2="220" y2="416" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- Repository -->
+      <rect x="40" y="418" width="360" height="80" rx="8" class="b-repo"/>
+      <text x="58" y="440" class="t-mono c-repo">interface … extends JpaRepository</text>
+      <text x="58" y="464" class="t-title">ProductRepository</text>
+      <text x="58" y="486" class="t-sub">findAll(), findById(), save()… écrits par Spring</text>
+
+      <!-- DTO -->
+      <rect x="424" y="186" width="140" height="64" rx="8" class="b-note"/>
+      <text x="438" y="208" class="t-mono">record ProductDto</text>
+      <text x="438" y="228" class="t-sub">forme du JSON</text>
+      <text x="438" y="243" class="t-sub">entrant / sortant</text>
+      <line x1="400" y1="218" x2="424" y2="218" class="dash"/>
+
+      <!-- Entity -->
+      <rect x="424" y="426" width="140" height="64" rx="8" class="b-note"/>
+      <text x="438" y="448" class="t-mono">@Entity Product</text>
+      <text x="438" y="468" class="t-sub">1 classe Java</text>
+      <text x="438" y="483" class="t-sub">= 1 table SQL</text>
+      <line x1="400" y1="458" x2="424" y2="458" class="dash"/>
+
+      <!-- Note configuration -->
+      <text x="58" y="530" class="t-mono">application.properties</text>
+      <text x="58" y="548" class="t-sub">port, URL de la base, logs… sans toucher au code</text>
+      <text x="58" y="574" class="t-mono">MiniShopApplication (@SpringBootApplication)</text>
+
+      <!-- Repository -> DB -->
+      <line x1="220" y1="498" x2="220" y2="514" class="arrow"/>
+      <line x1="220" y1="586" x2="220" y2="618" class="arrow" marker-end="url(#ah)"/>
+      <line x1="220" y1="514" x2="220" y2="586" class="dash"/>
+      <text x="236" y="610" class="t-label">SQL généré par Hibernate (JPA)</text>
+
+      <!-- DB cylindre -->
+      <path d="M120,630 a100,12 0 0 1 200,0 v46 a100,12 0 0 1 -200,0 z" class="b-db"/>
+      <path d="M120,630 a100,12 0 0 0 200,0" class="b-db" fill="none"/>
+      <text x="220" y="664" text-anchor="middle" class="t-title c-db">Base H2</text>
+      <text x="220" y="682" text-anchor="middle" class="t-sub">en mémoire, vidée à chaque redémarrage</text>
+
+      <!-- Service -> API externe -->
+      <line x1="400" y1="340" x2="598" y2="340" class="arrow-ext" marker-end="url(#ah-ext)"/>
+      <text x="420" y="330" class="t-label c-ext">RestClient</text>
+
+      <!-- API externe -->
+      <rect x="600" y="292" width="200" height="96" rx="8" class="b-ext"/>
+      <text x="616" y="318" class="t-title c-ext">API EscuelaJS</text>
+      <text x="616" y="340" class="t-mono">api.escuelajs.co</text>
+      <text x="616" y="362" class="t-sub">service externe,</text>
+      <text x="616" y="378" class="t-sub">sur Internet</text>
+
+      <text x="600" y="414" class="t-sub">
+        <tspan x="600" dy="0">Dans MiniShop aujourd'hui,</tspan>
+        <tspan x="600" dy="17">le controller appelle cette API</tspan>
+        <tspan x="600" dy="17">directement (proxy). Le service,</tspan>
+        <tspan x="600" dy="17">le repository et H2 existent</tspan>
+        <tspan x="600" dy="17">mais ne sont branchés à rien.</tspan>
+      </text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:var(--web-bg);border-color:var(--web)"></i>Couche web</span>
+    <span><i style="background:var(--svc-bg);border-color:var(--svc)"></i>Couche métier</span>
+    <span><i style="background:var(--repo-bg);border-color:var(--repo)"></i>Accès aux données</span>
+    <span><i style="background:var(--db-bg);border-color:var(--db)"></i>Base de données</span>
+    <span><i style="background:var(--ext-bg);border-color:var(--ext)"></i>Service externe</span>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Les couches, une par une</h2>
+    <p>Dans <code>back/src/main/java/com/example/demo/</code>, chaque couche a son dossier.</p>
+  </div>
+
+  <div class="layers">
+    <article class="layer" style="--c: var(--web)">
+      <div class="tag">controllers/</div>
+      <h3>Controller</h3>
+      <p>La porte d'entrée HTTP. Il lit l'URL et le corps de la requête, appelle le service et renvoie le résultat. Spring convertit l'objet Java en JSON avec la librairie Jackson.</p>
+<pre><code><span class="k">@RestController</span>
+<span class="k">@RequestMapping</span>("/products")
+public class ProductController {
+  private final ProductService service;
+
+  public ProductController(ProductService s) {
+    this.service = s;  <span class="cm">// injecté par Spring</span>
+  }
+
+  <span class="k">@GetMapping</span>("/{id}")
+  public ProductDto getOne(<span class="k">@PathVariable</span> Long id) {
+    return service.trouver(id);
+  }
+}</code></pre>
+    </article>
+
+    <article class="layer" style="--c: var(--svc)">
+      <div class="tag">services/</div>
+      <h3>Service</h3>
+      <p>Le cœur de l'application : les règles métier. Il ne connaît pas HTTP, et ne sait pas si les données viennent de la base ou d'une API.</p>
+<pre><code><span class="k">@Service</span>
+public class ProductService {
+  private final ProductRepository repo;
+
+  public ProductService(ProductRepository r) {
+    this.repo = r;
+  }
+
+  public ProductDto trouver(Long id) {
+    Product p = repo.findById(id)
+      .orElseThrow(() -&gt; new ResponseStatusException(
+          HttpStatus.NOT_FOUND));
+    return new ProductDto(p.getId(), p.getName(), p.getPrice());
+  }
+}</code></pre>
+    </article>
+
+    <article class="layer" style="--c: var(--repo)">
+      <div class="tag">repository/</div>
+      <h3>Repository</h3>
+      <p>Une simple interface. Spring écrit l'implémentation à ta place, et génère même les requêtes à partir du nom des méthodes.</p>
+<pre><code>public interface ProductRepository
+    extends JpaRepository&lt;Product, Long&gt; {
+
+  <span class="cm">// SELECT * FROM product WHERE name LIKE %?%</span>
+  List&lt;Product&gt; findByNameContaining(String texte);
+}</code></pre>
+    </article>
+
+    <article class="layer" style="--c: var(--db)">
+      <div class="tag">entity/</div>
+      <h3>Entity</h3>
+      <p>Une classe Java qui correspond à une table SQL. Chaque attribut devient une colonne.</p>
+<pre><code><span class="k">@Entity</span>
+public class Product {
+  <span class="k">@Id</span> <span class="k">@GeneratedValue</span>
+  private Long id;
+  private String name;
+  private Double price;
+
+  protected Product() {}  <span class="cm">// requis par JPA</span>
+  public Product(String name, Double price) { … }
+}</code></pre>
+      <div class="warn">Dans MiniShop, ce constructeur vide manque sur <code>Product</code> et <code>Category</code>. C'est la cause de l'avertissement <code>HHH000182</code> au démarrage.</div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Spring en quatre idées</h2>
+  </div>
+  <div class="concepts">
+    <div class="concept">
+      <h3>Injection de dépendances</h3>
+      <p>Tu n'écris jamais <code>new ProductService()</code>. Tu annotes la classe (<code>@Service</code>, <code>@RestController</code>…) et tu la demandes dans un constructeur. Au démarrage, Spring crée ces objets, appelés <b>beans</b>, et les branche entre eux.</p>
+    </div>
+    <div class="concept">
+      <h3>@Bean</h3>
+      <p>Pour un objet que Spring ne sait pas créer seul, tu écris une méthode annotée <code>@Bean</code> qui le fabrique. C'est ce que fait <code>MiniShopApplication</code> avec le <code>RestClient.Builder</code> et les <code>CommandLineRunner</code> qui remplissent la base.</p>
+    </div>
+    <div class="concept">
+      <h3>DTO</h3>
+      <p>Un <code>record</code> qui décrit exactement le JSON échangé, séparé de l'entité. Ça évite d'exposer la base telle quelle, et ça règle le bug de <code>GET /products/{id}</code> : EscuelaJS envoie <code>title</code>, l'entité attend <code>name</code>.</p>
+<pre><code>public record ProductDto(Long id, String title, Double price) {}</code></pre>
+    </div>
+    <div class="concept">
+      <h3>Appeler une API externe</h3>
+      <p>Le <code>RestClient</code> envoie une requête HTTP et convertit la réponse dans ton DTO.</p>
+<pre><code>ProductDto p = restClient.get()
+    .uri("/products/{id}", id)
+    .retrieve()
+    .body(ProductDto.class);</code></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Le trajet de <code>GET /products/3</code></h2>
+  </div>
+  <ol class="steps">
+    <li><div>React appelle <code>fetch("http://localhost:8080/products/3")</code>. Le navigateur vérifie d'abord le <b>CORS</b> : le back doit autoriser <code>localhost:5173</code>.</div></li>
+    <li><div>Tomcat, intégré à Spring Boot, reçoit la requête. Spring trouve la méthode annotée <code>@GetMapping("/{id}")</code> et place <code>3</code> dans le paramètre <code>@PathVariable</code>.</div></li>
+    <li><div>Le controller appelle <code>service.trouver(3)</code>.</div></li>
+    <li><div>Le service appelle <code>repo.findById(3)</code>. Hibernate génère <code>SELECT … FROM product WHERE id = 3</code>.</div></li>
+    <li><div>La ligne SQL redevient un objet <code>Product</code>. Le service le convertit en <code>ProductDto</code>, ou lève une erreur 404 s'il n'existe pas.</div></li>
+    <li><div>Le controller renvoie le DTO. Jackson le transforme en JSON, et React l'affiche.</div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Ce qu'une vraie application ajoute</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Besoin</th><th>Outil Spring</th><th>À quoi ça sert</th></tr></thead>
+      <tbody>
+        <tr><td>Validation</td><td><code>@Valid</code>, <code>@NotBlank</code>, <code>@Positive</code></td><td>Refuser un JSON incorrect avec une erreur 400. Dépendance <code>spring-boot-starter-validation</code>.</td></tr>
+        <tr><td>Erreurs propres</td><td><code>@RestControllerAdvice</code></td><td>Un seul endroit qui transforme les exceptions en réponses JSON (404, 400…).</td></tr>
+        <tr><td>CORS</td><td><code>@CrossOrigin</code> ou <code>WebMvcConfigurer</code></td><td>Autoriser le front. Dans MiniShop, seul <code>ProductController</code> l'a, donc <code>/categories</code> est bloqué.</td></tr>
+        <tr><td>Tests</td><td><code>@SpringBootTest</code>, <code>@WebMvcTest</code>, <code>@DataJpaTest</code></td><td>Tester l'application entière, un controller seul ou un repository seul.</td></tr>
+        <tr><td>Documentation</td><td>springdoc / Swagger</td><td>Déjà présent : <code>/swagger-ui/index.html</code>.</td></tr>
+        <tr><td>Sécurité</td><td>Spring Security + JWT</td><td>Connexion des utilisateurs et protection des routes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Commande (dans <code>back/</code>)</th><th>Effet</th></tr></thead>
+      <tbody>
+        <tr><td><code>.\mvnw.cmd spring-boot:run</code></td><td>Lance l'API sur le port 8080</td></tr>
+        <tr><td><code>.\mvnw.cmd test</code></td><td>Lance les tests</td></tr>
+        <tr><td><code>.\mvnw.cmd package</code></td><td>Produit le <code>.jar</code>, à lancer avec <code>java -jar target/…jar</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Exercices sur MiniShop</h2>
+    <p>Dans l'ordre : chaque étape s'appuie sur la précédente. Tes coches restent enregistrées dans ce navigateur.</p>
+  </div>
+  <ul class="todo">
+    <li><label><input type="checkbox" id="ex1"><span>Ajouter un constructeur vide à <code>Product</code> et <code>Category</code><small>L'avertissement HHH000182 doit disparaître au démarrage.</small></span></label></li>
+    <li><label><input type="checkbox" id="ex2"><span>Écrire un <code>ProductService</code> qui lit les produits via <code>ProductRepository</code><small>Ce sont les données H2 : Clavier, Souris, Écran…</small></span></label></li>
+    <li><label><input type="checkbox" id="ex3"><span>Exposer <code>GET /local/products</code> qui appelle ce service<small>Vérifie le résultat dans Swagger.</small></span></label></li>
+    <li><label><input type="checkbox" id="ex4"><span>Ajouter <code>POST</code>, <code>PUT</code> et <code>DELETE</code><small>Tu obtiens un CRUD complet.</small></span></label></li>
+    <li><label><input type="checkbox" id="ex5"><span>Ajouter la validation et un <code>@RestControllerAdvice</code><small>Un prix négatif doit renvoyer une erreur 400 lisible.</small></span></label></li>
+    <li><label><input type="checkbox" id="ex6"><span>Écrire un test <code>@WebMvcTest</code> pour ton controller<small>Lance-le avec <code>.\mvnw.cmd test</code>.</small></span></label></li>
+  </ul>
+</section>
+
+<footer>Fiche construite à partir du projet <code>back/</code> de MiniShop (Spring Boot 4.1, Java 17).</footer>
+
+</div>
+
+<script>
+(function () {
+  var KEY = "minishop-exercices";
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+  document.querySelectorAll(".todo input").forEach(function (box) {
+    if (state[box.id]) box.checked = true;
+    box.addEventListener("change", function () {
+      state[box.id] = box.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    });
+  });
+})();
+</script>
+</body>
+</html>

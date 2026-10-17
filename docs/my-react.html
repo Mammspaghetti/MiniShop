@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprendre React</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : fiche d apprentissage sur une colonne, deux schémas (cycle de rendu, sens des données) puis cartes de concepts */
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --fg: #1b2230;
+  --muted: #5a6478;
+  --line: #d4dae3;
+  --accent: #0a7ea4;
+  --code-bg: #edf1f5;
+
+  --web: #0a7ea4;   --web-bg: #e2f2f8;
+  --svc: #2e8a57;   --svc-bg: #e3f3ea;
+  --repo: #7a4fc9;  --repo-bg: #efe8fb;
+  --db: #b5651d;    --db-bg: #f8ecdf;
+  --ext: #6b7280;   --ext-bg: #eef0f3;
+  --warn-bg: #fdf3dc;
+
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d; --surface: #19202a; --fg: #e4e8ef; --muted: #9aa4b6; --line: #2d3644;
+    --accent: #58c4dc; --code-bg: #212a35;
+    --web: #58c4dc; --web-bg: #15303a;
+    --svc: #6cc493; --svc-bg: #183326;
+    --repo: #b394ee; --repo-bg: #2a2140;
+    --db: #e39a52; --db-bg: #3a2817;
+    --ext: #a3abb9; --ext-bg: #262c36;
+    --warn-bg: #3a3018;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--f-body); }
+.wrap {
+  max-width: 980px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 56px;
+}
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+code { font-family: var(--f-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.55; background: var(--code-bg); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.k { color: var(--accent); font-weight: 600; }
+.cm { color: var(--muted); }
+
+header { display: grid; gap: 12px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lead { font-size: 17px; color: var(--muted); }
+section { display: grid; gap: 20px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { color: var(--muted); }
+
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+svg text { font-family: var(--f-body); fill: var(--fg); }
+svg .t-title { font-family: var(--f-display); font-size: 17px; font-weight: 700; }
+svg .t-sub { font-size: 12.5px; fill: var(--muted); }
+svg .t-mono { font-family: var(--f-mono); font-size: 12px; fill: var(--muted); }
+svg .t-label { font-family: var(--f-mono); font-size: 11.5px; fill: var(--muted); }
+svg .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .dash { stroke: var(--muted); stroke-width: 1.2; fill: none; stroke-dasharray: 4 4; }
+svg .head { fill: var(--muted); }
+.b-web  { fill: var(--web-bg);  stroke: var(--web);  stroke-width: 1.5; }
+.b-svc  { fill: var(--svc-bg);  stroke: var(--svc);  stroke-width: 1.5; }
+.b-repo { fill: var(--repo-bg); stroke: var(--repo); stroke-width: 1.5; }
+.b-db   { fill: var(--db-bg);   stroke: var(--db);   stroke-width: 1.5; }
+.b-ext  { fill: var(--ext-bg);  stroke: var(--ext);  stroke-width: 1.5; }
+.b-note { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.b-ghost { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.b-app  { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 8 5; }
+.c-web { fill: var(--web) !important; }
+.c-svc { fill: var(--svc) !important; }
+.c-repo { fill: var(--repo) !important; }
+.c-db { fill: var(--db) !important; }
+.c-accent { fill: var(--accent) !important; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px solid; }
+
+.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; font-family: var(--f-mono); font-size: 13px; line-height: 1.75; overflow-x: auto; white-space: pre; margin: 0; }
+.tree .cm { font-family: var(--f-body); font-size: 13px; }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card .tag { font-family: var(--f-mono); font-size: 12px; color: var(--c); font-weight: 600; }
+.card p { color: var(--muted); font-size: 14px; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 0; }
+.steps li::before { content: counter(s); font-family: var(--f-mono); font-weight: 600; color: var(--accent); width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); display: grid; place-items: center; font-size: 13px; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.pill { display: inline-block; font-family: var(--f-mono); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill-bug { background: var(--db-bg); color: var(--db); }
+.pill-todo { background: var(--web-bg); color: var(--web); }
+.pill-info { background: var(--ext-bg); color: var(--ext); }
+
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 720px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Fiche d'apprentissage · React</div>
+  <h1>Comment fonctionne React</h1>
+  <p class="lead">React construit l'interface avec des fonctions qui décrivent ce qu'il faut afficher à partir de données. Quand les données changent, React relance la fonction et met à jour la page tout seul. Les exemples viennent de <code>front-react/</code>.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <h2>L'idée centrale : l'affichage dépend de l'état</h2>
+    <p>On ne modifie jamais le HTML à la main, comme on le ferait avec <code>document.querySelector</code>. On change une donnée, et React redessine.</p>
+  </div>
+  <div class="diagram">
+    <svg viewBox="0 0 820 230" role="img" aria-labelledby="cy-title">
+      <title id="cy-title">Cycle de rendu : changement d'état, nouveau rendu, comparaison, mise à jour du DOM, effets</title>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="head"/>
+        </marker>
+      </defs>
+
+      <rect x="10" y="30" width="146" height="96" rx="8" class="b-db"/>
+      <text x="24" y="54" class="t-title c-db">1. État</text>
+      <text x="24" y="76" class="t-mono">setProducts(data)</text>
+      <text x="24" y="98" class="t-sub">une donnée change</text>
+
+      <line x1="156" y1="78" x2="172" y2="78" class="arrow" marker-end="url(#ah)"/>
+
+      <rect x="174" y="30" width="146" height="96" rx="8" class="b-web"/>
+      <text x="188" y="54" class="t-title c-web">2. Rendu</text>
+      <text x="188" y="76" class="t-mono">Home()</text>
+      <text x="188" y="98" class="t-sub">React rappelle la</text>
+      <text x="188" y="114" class="t-sub">fonction du composant</text>
+
+      <line x1="320" y1="78" x2="336" y2="78" class="arrow" marker-end="url(#ah)"/>
+
+      <rect x="338" y="30" width="146" height="96" rx="8" class="b-repo"/>
+      <text x="352" y="54" class="t-title c-repo">3. Comparaison</text>
+      <text x="352" y="76" class="t-mono">ancien vs nouveau</text>
+      <text x="352" y="98" class="t-sub">React repère ce qui</text>
+      <text x="352" y="114" class="t-sub">a vraiment changé</text>
+
+      <line x1="484" y1="78" x2="500" y2="78" class="arrow" marker-end="url(#ah)"/>
+
+      <rect x="502" y="30" width="146" height="96" rx="8" class="b-svc"/>
+      <text x="516" y="54" class="t-title c-svc">4. DOM</text>
+      <text x="516" y="76" class="t-mono">commit</text>
+      <text x="516" y="98" class="t-sub">seuls les éléments</text>
+      <text x="516" y="114" class="t-sub">modifiés sont touchés</text>
+
+      <line x1="648" y1="78" x2="664" y2="78" class="arrow" marker-end="url(#ah)"/>
+
+      <rect x="666" y="30" width="146" height="96" rx="8" class="b-ext"/>
+      <text x="680" y="54" class="t-title">5. Effets</text>
+      <text x="680" y="76" class="t-mono">useEffect</text>
+      <text x="680" y="98" class="t-sub">code lancé après</text>
+      <text x="680" y="114" class="t-sub">l'affichage (fetch…)</text>
+
+      <path d="M739,126 V176 H83 V130" class="dash" marker-end="url(#ah)"/>
+      <text x="411" y="198" text-anchor="middle" class="t-label">un effet ou un clic appelle un setter → le cycle recommence</text>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Les briques de base</h2>
+  </div>
+  <div class="cards">
+    <article class="card" style="--c: var(--web)">
+      <div class="tag">Composant</div>
+      <h3>Une fonction qui renvoie du JSX</h3>
+      <p>Un composant est une fonction dont le nom commence par une majuscule. Le JSX ressemble à du HTML, mais c'est du JavaScript : <code>className</code> au lieu de <code>class</code>, et des accolades <code>{ }</code> pour insérer une valeur.</p>
+<pre><code>export default function Home() {
+  const titre = "Bienvenue sur MyShop";
+  return &lt;h1&gt;{titre}&lt;/h1&gt;;
+}</code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--svc)">
+      <div class="tag">Props</div>
+      <h3>Les paramètres d'un composant</h3>
+      <p>Le parent transmet des données à l'enfant, comme des attributs HTML. L'enfant les lit, mais ne les modifie jamais.</p>
+<pre><code>type Props = { product: Product };
+
+function ProductCard({ product }: Props) {
+  return &lt;h3&gt;{product.title}&lt;/h3&gt;;
+}
+
+<span class="cm">// utilisation :</span>
+&lt;ProductCard product={p} /&gt;</code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--db)">
+      <div class="tag">useState</div>
+      <h3>La mémoire du composant</h3>
+      <p>Une variable normale est perdue à chaque rendu. <code>useState</code> la conserve, et son setter déclenche un nouveau rendu.</p>
+<pre><code>const [loading, setLoading] = useState(true);
+
+<span class="cm">// plus tard :</span>
+setLoading(false); <span class="cm">// → React redessine</span></code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--repo)">
+      <div class="tag">useEffect</div>
+      <h3>Agir après l'affichage</h3>
+      <p>Pour ce qui sort du rendu : appel réseau, minuteur, abonnement. Le tableau à la fin indique quand le relancer. Un tableau vide veut dire « une seule fois, à l'apparition ».</p>
+<pre><code>useEffect(() =&gt; {
+  getProducts()
+    .then(setProducts)
+    .catch(() =&gt; setError("…"))
+    .finally(() =&gt; setLoading(false));
+}, []); <span class="cm">// [] = au montage seulement</span></code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--ext)">
+      <div class="tag">useRef</div>
+      <h3>Toucher un élément du DOM</h3>
+      <p>Une référence vers un vrai élément HTML, sans provoquer de rendu. MiniShop s'en sert pour faire défiler le carrousel.</p>
+<pre><code>const carouselRef = useRef&lt;HTMLDivElement&gt;(null);
+
+&lt;div ref={carouselRef}&gt;…&lt;/div&gt;
+
+carouselRef.current?.scrollBy({ left: 300 });</code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--accent)">
+      <div class="tag">Événements</div>
+      <h3>Réagir à un clic</h3>
+      <p>On passe une fonction, on ne l'appelle pas. <code>onClick={f}</code> ou <code>onClick={() =&gt; f(x)}</code>, jamais <code>onClick={f()}</code>, qui s'exécuterait pendant le rendu.</p>
+<pre><code>&lt;button onClick={() =&gt; scrollProducts("left")}&gt;
+  ←
+&lt;/button&gt;</code></pre>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Le sens des données</h2>
+    <p>Les données descendent par les props. Pour remonter une information, le parent donne à l'enfant une fonction à appeler.</p>
+  </div>
+  <div class="diagram">
+    <svg viewBox="0 0 820 290" role="img" aria-labelledby="df-title">
+      <title id="df-title">Le parent Home détient l'état et transmet des props à ProductCard et CarouselButtons, qui remontent les actions par des fonctions callback</title>
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="head"/>
+        </marker>
+      </defs>
+
+      <rect x="250" y="16" width="320" height="86" rx="8" class="b-db"/>
+      <text x="270" y="42" class="t-title">Home</text>
+      <text x="270" y="64" class="t-mono">état : products, loading, error</text>
+      <text x="270" y="86" class="t-sub">le seul composant qui possède les données</text>
+
+      <line x1="320" y1="102" x2="220" y2="190" class="arrow" marker-end="url(#ah2)"/>
+      <text x="96" y="146" class="t-label">props : product={p}</text>
+
+      <line x1="500" y1="102" x2="600" y2="190" class="arrow" marker-end="url(#ah2)"/>
+      <text x="560" y="134" class="t-label">props : onPrev, onNext</text>
+
+      <path d="M640,192 C700,150 640,110 572,80" class="dash" marker-end="url(#ah2)"/>
+      <text x="676" y="146" class="t-label">clic → onNext()</text>
+
+      <rect x="60" y="192" width="280" height="80" rx="8" class="b-web"/>
+      <text x="80" y="218" class="t-title">ProductCard</text>
+      <text x="80" y="240" class="t-sub">affiche un produit</text>
+      <text x="80" y="258" class="t-mono">répété avec products.map()</text>
+
+      <rect x="480" y="192" width="280" height="80" rx="8" class="b-web"/>
+      <text x="500" y="218" class="t-title">CarouselButtons</text>
+      <text x="500" y="240" class="t-sub">les flèches ← →</text>
+      <text x="500" y="258" class="t-mono">appelle les fonctions reçues</text>
+    </svg>
+  </div>
+  <p><code>ProductCard</code> et <code>CarouselButtons</code> n'existent pas encore : aujourd'hui tout est écrit dans <code>Home.tsx</code>. Les extraire est un bon premier exercice.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Afficher des listes et des conditions</h2>
+  </div>
+  <div class="cards">
+    <article class="card" style="--c: var(--svc)">
+      <div class="tag">Listes</div>
+      <h3><code>map</code> et la prop <code>key</code></h3>
+      <p>On transforme un tableau de données en tableau de JSX. La <code>key</code> doit être unique et stable, comme un id. Elle permet à React de savoir quel élément a bougé.</p>
+<pre><code>{products.map((product) =&gt; (
+  &lt;article key={product.id}&gt;
+    {product.title}
+  &lt;/article&gt;
+))}</code></pre>
+    </article>
+    <article class="card" style="--c: var(--svc)">
+      <div class="tag">Conditions</div>
+      <h3><code>&amp;&amp;</code>, ternaire, retour anticipé</h3>
+      <p>Pas de <code>if</code> dans le JSX : on utilise des expressions JavaScript.</p>
+<pre><code>{loading &amp;&amp; &lt;p&gt;Chargement…&lt;/p&gt;}
+{error ? &lt;p&gt;{error}&lt;/p&gt; : &lt;Liste /&gt;}
+
+<span class="cm">// ou avant le return :</span>
+if (loading) return &lt;p&gt;Chargement…&lt;/p&gt;;</code></pre>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Les règles à connaître</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Règle</th><th>Pourquoi</th></tr></thead>
+      <tbody>
+        <tr><td>Appeler les hooks tout en haut du composant, jamais dans un <code>if</code> ou une boucle</td><td>React retrouve chaque <code>useState</code> par son ordre d'appel. ESLint le vérifie.</td></tr>
+        <tr><td>Ne jamais modifier l'état directement : <code>products.push(x)</code> ne marche pas</td><td>React ne voit que les appels au setter. Écrire <code>setProducts([...products, x])</code>.</td></tr>
+        <tr><td>Un setter ne change pas la valeur tout de suite</td><td>La nouvelle valeur n'existe qu'au rendu suivant.</td></tr>
+        <tr><td>En développement, les effets s'exécutent deux fois</td><td>C'est <code>StrictMode</code> qui le fait exprès, pour détecter les effets mal nettoyés. Ça ne se produit pas en production.</td></tr>
+        <tr><td>Pas de <code>useMemo</code>, <code>useCallback</code> ou <code>memo</code> dans ce projet</td><td>Le React Compiler est activé : il ajoute ces optimisations tout seul.</td></tr>
+        <tr><td>Importer les types avec <code>import type</code></td><td>La configuration TypeScript (<code>verbatimModuleSyntax</code>) l'exige.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Naviguer entre les pages</h2>
+    <p>React Router affiche un composant selon l'URL, sans recharger le site.</p>
+  </div>
+  <div class="cards">
+    <article class="card" style="--c: var(--web)">
+      <div class="tag">Déclarer une route</div>
+      <h3>Dans <code>App.tsx</code></h3>
+<pre><code>&lt;Routes&gt;
+  &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+  &lt;Route path="/products/:id"
+         element={&lt;ProductDetail /&gt;} /&gt;
+&lt;/Routes&gt;</code></pre>
+    </article>
+    <article class="card" style="--c: var(--web)">
+      <div class="tag">Lire un paramètre</div>
+      <h3>Dans la page</h3>
+<pre><code>import { useParams, Link } from "react-router-dom";
+
+const { id } = useParams();  <span class="cm">// "3"</span>
+
+&lt;Link to="/"&gt;Retour&lt;/Link&gt;  <span class="cm">// pas &lt;a href&gt;</span></code></pre>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Exercices sur MiniShop</h2>
+    <p>Dans l'ordre, chacun s'appuie sur le précédent.</p>
+  </div>
+  <ol class="steps">
+    <li><div><b>Extraire <code>ProductCard</code></b> dans <code>src/components/ProductCard.tsx</code>, avec une prop <code>product</code> typée.</div></li>
+    <li><div><b>Créer un composant <code>Layout</code></b> qui contient l'en-tête, et l'utiliser comme route parente avec <code>&lt;Outlet /&gt;</code>.</div></li>
+    <li><div><b>Créer la page <code>/products</code></b> qui affiche tous les produits en grille.</div></li>
+    <li><div><b>Créer la page <code>/products/:id</code></b> avec <code>useParams</code>, une fois le bug <code>GET /products/{id}</code> corrigé dans le back.</div></li>
+    <li><div><b>Ajouter un filtre par catégorie</b> : un état <code>categorie</code> et un <code>products.filter(...)</code> avant le <code>map</code>.</div></li>
+    <li><div><b>Créer un panier</b> : un état partagé entre plusieurs pages, avec un Context React.</div></li>
+  </ol>
+</section>
+
+<footer>Fiche construite à partir du projet <code>front-react/</code> de MiniShop (React 19, React Router 7, TypeScript). Voir aussi <code>archi-react.html</code> pour l'organisation des fichiers.</footer>
+
+</div>
+</body>
+</html>

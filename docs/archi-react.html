@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture front-react</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : fiche de référence sur une colonne, schéma du projet en tête, puis fichiers, flux de données et chantiers */
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --fg: #1b2230;
+  --muted: #5a6478;
+  --line: #d4dae3;
+  --accent: #0a7ea4;
+  --code-bg: #edf1f5;
+
+  --web: #0a7ea4;   --web-bg: #e2f2f8;
+  --svc: #2e8a57;   --svc-bg: #e3f3ea;
+  --repo: #7a4fc9;  --repo-bg: #efe8fb;
+  --db: #b5651d;    --db-bg: #f8ecdf;
+  --ext: #6b7280;   --ext-bg: #eef0f3;
+  --warn-bg: #fdf3dc;
+
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d; --surface: #19202a; --fg: #e4e8ef; --muted: #9aa4b6; --line: #2d3644;
+    --accent: #58c4dc; --code-bg: #212a35;
+    --web: #58c4dc; --web-bg: #15303a;
+    --svc: #6cc493; --svc-bg: #183326;
+    --repo: #b394ee; --repo-bg: #2a2140;
+    --db: #e39a52; --db-bg: #3a2817;
+    --ext: #a3abb9; --ext-bg: #262c36;
+    --warn-bg: #3a3018;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--f-body); }
+.wrap {
+  max-width: 980px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 56px;
+}
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+code { font-family: var(--f-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.55; background: var(--code-bg); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.k { color: var(--accent); font-weight: 600; }
+.cm { color: var(--muted); }
+
+header { display: grid; gap: 12px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lead { font-size: 17px; color: var(--muted); }
+section { display: grid; gap: 20px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { color: var(--muted); }
+
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+svg text { font-family: var(--f-body); fill: var(--fg); }
+svg .t-title { font-family: var(--f-display); font-size: 17px; font-weight: 700; }
+svg .t-sub { font-size: 12.5px; fill: var(--muted); }
+svg .t-mono { font-family: var(--f-mono); font-size: 12px; fill: var(--muted); }
+svg .t-label { font-family: var(--f-mono); font-size: 11.5px; fill: var(--muted); }
+svg .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .dash { stroke: var(--muted); stroke-width: 1.2; fill: none; stroke-dasharray: 4 4; }
+svg .head { fill: var(--muted); }
+.b-web  { fill: var(--web-bg);  stroke: var(--web);  stroke-width: 1.5; }
+.b-svc  { fill: var(--svc-bg);  stroke: var(--svc);  stroke-width: 1.5; }
+.b-repo { fill: var(--repo-bg); stroke: var(--repo); stroke-width: 1.5; }
+.b-db   { fill: var(--db-bg);   stroke: var(--db);   stroke-width: 1.5; }
+.b-ext  { fill: var(--ext-bg);  stroke: var(--ext);  stroke-width: 1.5; }
+.b-note { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.b-ghost { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.b-app  { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 8 5; }
+.c-web { fill: var(--web) !important; }
+.c-svc { fill: var(--svc) !important; }
+.c-repo { fill: var(--repo) !important; }
+.c-db { fill: var(--db) !important; }
+.c-accent { fill: var(--accent) !important; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px solid; }
+
+.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; font-family: var(--f-mono); font-size: 13px; line-height: 1.75; overflow-x: auto; white-space: pre; margin: 0; }
+.tree .cm { font-family: var(--f-body); font-size: 13px; }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card .tag { font-family: var(--f-mono); font-size: 12px; color: var(--c); font-weight: 600; }
+.card p { color: var(--muted); font-size: 14px; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 0; }
+.steps li::before { content: counter(s); font-family: var(--f-mono); font-weight: 600; color: var(--accent); width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); display: grid; place-items: center; font-size: 13px; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.pill { display: inline-block; font-family: var(--f-mono); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill-bug { background: var(--db-bg); color: var(--db); }
+.pill-todo { background: var(--web-bg); color: var(--web); }
+.pill-info { background: var(--ext-bg); color: var(--ext); }
+
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 720px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Fiche projet · MiniShop</div>
+  <h1>Architecture du front-react</h1>
+  <p class="lead">Comment les fichiers de <code>front-react/</code> s'enchaînent, du HTML chargé par le navigateur jusqu'à l'appel au back Spring. Pour les notions React elles-mêmes, voir la fiche <code>my-react.html</code>.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <h2>Le schéma</h2>
+    <p>Chaque flèche pleine est un import ou un appel. Les pointillés montrent ce qui est partagé ou pas encore construit.</p>
+  </div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 820 650" role="img" aria-labelledby="dg-title">
+      <title id="dg-title">Chaîne des fichiers du front : index.html, main.tsx, App.tsx, Home.tsx, productService.ts, puis appel au back Spring et à EscuelaJS</title>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="head"/>
+        </marker>
+      </defs>
+
+      <!-- index.html -->
+      <rect x="40" y="16" width="360" height="58" rx="8" class="b-ext"/>
+      <text x="58" y="40" class="t-title">index.html</text>
+      <text x="58" y="62" class="t-mono">&lt;div id="root"&gt; + &lt;script src="/src/main.tsx"&gt;</text>
+      <line x1="220" y1="74" x2="220" y2="126" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- Conteneur src -->
+      <rect x="20" y="96" width="560" height="452" rx="12" class="b-app"/>
+      <text x="36" y="116" class="t-label c-accent">front-react/src</text>
+
+      <!-- main.tsx -->
+      <rect x="40" y="128" width="360" height="70" rx="8" class="b-web"/>
+      <text x="58" y="152" class="t-title">main.tsx</text>
+      <text x="58" y="172" class="t-mono">createRoot(#root).render(&lt;App /&gt;)</text>
+      <text x="58" y="189" class="t-sub">importe index.css : les couleurs et polices globales</text>
+      <line x1="220" y1="198" x2="220" y2="222" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- App.tsx -->
+      <rect x="40" y="224" width="360" height="80" rx="8" class="b-web"/>
+      <text x="58" y="248" class="t-title">App.tsx</text>
+      <text x="58" y="268" class="t-mono">&lt;BrowserRouter&gt; &lt;Routes&gt;</text>
+      <text x="58" y="290" class="t-mono">"/" → &lt;Home /&gt;</text>
+
+      <!-- Routes fantômes -->
+      <rect x="424" y="230" width="140" height="68" rx="8" class="b-ghost"/>
+      <text x="438" y="252" class="t-mono">/products</text>
+      <text x="438" y="269" class="t-mono">/products/:id</text>
+      <text x="438" y="288" class="t-sub">à créer</text>
+      <line x1="400" y1="264" x2="424" y2="264" class="dash"/>
+
+      <line x1="220" y1="304" x2="220" y2="328" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- Home.tsx -->
+      <rect x="40" y="330" width="360" height="90" rx="8" class="b-svc"/>
+      <text x="58" y="354" class="t-title">pages/Home.tsx</text>
+      <text x="58" y="374" class="t-mono">useState · useEffect · useRef</text>
+      <text x="58" y="394" class="t-sub">Charge les produits, gère chargement et erreur,</text>
+      <text x="58" y="410" class="t-sub">affiche l'en-tête, le hero et le carrousel</text>
+
+      <!-- Home.css -->
+      <rect x="424" y="336" width="140" height="44" rx="8" class="b-note"/>
+      <text x="438" y="363" class="t-mono">Home.css</text>
+      <line x1="400" y1="358" x2="424" y2="358" class="dash"/>
+
+      <!-- types -->
+      <rect x="424" y="392" width="140" height="62" rx="8" class="b-repo"/>
+      <text x="438" y="414" class="t-mono c-repo">types/product.ts</text>
+      <text x="438" y="432" class="t-sub">type Product,</text>
+      <text x="438" y="447" class="t-sub">type Category</text>
+      <line x1="400" y1="410" x2="424" y2="410" class="dash"/>
+      <line x1="400" y1="452" x2="424" y2="446" class="dash"/>
+
+      <line x1="220" y1="420" x2="220" y2="444" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- service -->
+      <rect x="40" y="446" width="360" height="80" rx="8" class="b-repo"/>
+      <text x="58" y="470" class="t-title">services/productService.ts</text>
+      <text x="58" y="490" class="t-mono">getProducts(): Promise&lt;Product[]&gt;</text>
+      <text x="58" y="510" class="t-mono">API_URL = "http://localhost:8080"</text>
+
+      <!-- Service <-> Back -->
+      <line x1="400" y1="474" x2="598" y2="474" class="arrow" marker-end="url(#ah)"/>
+      <text x="470" y="468" class="t-label">fetch GET /products</text>
+      <line x1="600" y1="504" x2="402" y2="504" class="arrow" marker-end="url(#ah)"/>
+      <text x="470" y="520" class="t-label">JSON : Product[]</text>
+
+      <!-- Back -->
+      <rect x="600" y="446" width="200" height="80" rx="8" class="b-db"/>
+      <text x="616" y="470" class="t-title c-db">Back Spring Boot</text>
+      <text x="616" y="490" class="t-mono">localhost:8080</text>
+      <text x="616" y="510" class="t-sub">voir archi-java.html</text>
+      <line x1="700" y1="526" x2="700" y2="570" class="arrow" marker-end="url(#ah)"/>
+
+      <!-- EscuelaJS -->
+      <rect x="600" y="572" width="200" height="62" rx="8" class="b-ext"/>
+      <text x="616" y="598" class="t-title">API EscuelaJS</text>
+      <text x="616" y="618" class="t-mono">api.escuelajs.co</text>
+
+      <!-- Vite -->
+      <rect x="20" y="568" width="560" height="66" rx="8" class="b-note"/>
+      <text x="36" y="592" class="t-title">Vite · port 5173</text>
+      <text x="36" y="612" class="t-sub">Sert le site en développement et recharge à chaud. Transforme le TSX en JavaScript,</text>
+      <text x="36" y="627" class="t-sub">avec le React Compiler (Babel) qui optimise les composants automatiquement.</text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:var(--web-bg);border-color:var(--web)"></i>Démarrage et routage</span>
+    <span><i style="background:var(--svc-bg);border-color:var(--svc)"></i>Page (affichage)</span>
+    <span><i style="background:var(--repo-bg);border-color:var(--repo)"></i>Données et types</span>
+    <span><i style="background:var(--db-bg);border-color:var(--db)"></i>Back-end MiniShop</span>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Les dossiers</h2>
+    <p>Une règle simple : un dossier par rôle. Une page ne fait jamais de <code>fetch</code> elle-même, elle passe par un service.</p>
+  </div>
+<pre class="tree">front-react/
+├── index.html              <span class="cm">la seule page HTML, contient &lt;div id="root"&gt;</span>
+├── vite.config.ts          <span class="cm">plugin React + React Compiler</span>
+├── tsconfig.app.json       <span class="cm">règles TypeScript (strictes sur les variables inutilisées)</span>
+├── eslint.config.js        <span class="cm">règles de lint, dont les règles des hooks</span>
+└── src/
+    ├── main.tsx            <span class="cm">point d'entrée : monte &lt;App /&gt; dans #root</span>
+    ├── index.css           <span class="cm">variables de design (--bg, --accent…) et clair / sombre</span>
+    ├── App.tsx             <span class="cm">déclare les routes</span>
+    ├── App.css             <span class="cm">reste du template Vite, importé nulle part</span>
+    ├── pages/
+    │   ├── Home.tsx        <span class="cm">une page = un composant</span>
+    │   └── Home.css        <span class="cm">son style, importé par Home.tsx</span>
+    ├── services/
+    │   └── productService.ts  <span class="cm">les appels HTTP vers le back</span>
+    └── types/
+        └── product.ts      <span class="cm">la forme des données reçues</span></pre>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Les fichiers clés</h2>
+  </div>
+  <div class="cards">
+    <article class="card" style="--c: var(--web)">
+      <div class="tag">src/main.tsx</div>
+      <h3>Le point d'entrée</h3>
+      <p>Il trouve la balise <code>#root</code> du HTML et y dessine toute l'application. <code>StrictMode</code> active des vérifications en développement, dont le double appel des effets.</p>
+<pre><code>createRoot(document.getElementById('root')!).render(
+  &lt;StrictMode&gt;
+    &lt;App /&gt;
+  &lt;/StrictMode&gt;,
+)</code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--web)">
+      <div class="tag">src/App.tsx</div>
+      <h3>Le routeur</h3>
+      <p>React Router associe une URL à un composant. Changer de page ne recharge pas le site : React remplace seulement le composant affiché.</p>
+<pre><code>&lt;BrowserRouter&gt;
+  &lt;Routes&gt;
+    &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+    <span class="cm">{/* à ajouter : */}</span>
+    <span class="cm">{/* &lt;Route path="/products/:id" … /&gt; */}</span>
+  &lt;/Routes&gt;
+&lt;/BrowserRouter&gt;</code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--repo)">
+      <div class="tag">src/services/productService.ts</div>
+      <h3>Le service</h3>
+      <p>Toute la communication avec le back est ici. L'URL est en dur : si le port du back change, c'est ce fichier qu'il faut modifier.</p>
+<pre><code>const API_URL = "http://localhost:8080";
+
+export async function getProducts(): Promise&lt;Product[]&gt; {
+  const response = await fetch(`${API_URL}/products`);
+  if (!response.ok) throw new Error("…");
+  return response.json();
+}</code></pre>
+    </article>
+
+    <article class="card" style="--c: var(--repo)">
+      <div class="tag">src/types/product.ts</div>
+      <h3>Les types</h3>
+      <p>Ils décrivent le JSON envoyé par EscuelaJS (<code>title</code>, <code>images</code>), et non les entités Java du back. On les importe avec <code>import type</code>, comme l'exige la config TypeScript.</p>
+<pre><code>export type Product = {
+  id: number;
+  title: string;
+  price: number;
+  images: string[];
+  category: Category;
+};</code></pre>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Ce qui se passe quand on ouvre la page d'accueil</h2>
+  </div>
+  <ol class="steps">
+    <li><div>Le navigateur charge <code>index.html</code>, qui demande <code>main.tsx</code> à Vite.</div></li>
+    <li><div><code>main.tsx</code> monte <code>&lt;App /&gt;</code>. Le routeur lit l'URL <code>/</code> et affiche <code>&lt;Home /&gt;</code>.</div></li>
+    <li><div>Premier rendu de <code>Home</code> : <code>loading</code> vaut <code>true</code>, la page affiche « Chargement… ».</div></li>
+    <li><div>Juste après, le <code>useEffect</code> s'exécute et appelle <code>getProducts()</code>.</div></li>
+    <li><div>Le service fait <code>fetch("http://localhost:8080/products")</code>. Le back vérifie le CORS, puis interroge EscuelaJS.</div></li>
+    <li><div>La réponse arrive : <code>setProducts(...)</code> puis <code>setLoading(false)</code>. Chaque changement d'état déclenche un nouveau rendu.</div></li>
+    <li><div>Deuxième rendu : les produits existent, React dessine une carte par produit avec <code>products.map(...)</code>.</div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Points d'attention dans le projet</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Statut</th><th>Sujet</th><th>Détail</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill pill-todo">à créer</span></td><td>Routes <code>/products</code> et <code>/products/:id</code></td><td>Les liens de l'accueil y mènent, mais aucune route ne les affiche : la page reste vide.</td></tr>
+        <tr><td><span class="pill pill-bug">bug back</span></td><td><code>GET /products/{id}</code></td><td>Le back renvoie <code>{"productName":null,…}</code> au lieu d'un <code>Product</code>. À corriger côté Java avant la page détail.</td></tr>
+        <tr><td><span class="pill pill-bug">bug back</span></td><td>CORS sur <code>/categories</code></td><td>Seul <code>ProductController</code> autorise <code>localhost:5173</code>. Un appel aux catégories depuis React sera bloqué par le navigateur.</td></tr>
+        <tr><td><span class="pill pill-info">info</span></td><td>URL de l'API en dur</td><td><code>API_URL</code> dans <code>productService.ts</code>. Une variable Vite (<code>import.meta.env.VITE_API_URL</code>) serait plus souple.</td></tr>
+        <tr><td><span class="pill pill-info">info</span></td><td><code>App.css</code></td><td>Reste du template Vite, importé nulle part. Peut être supprimé.</td></tr>
+        <tr><td><span class="pill pill-info">info</span></td><td>En-tête dans <code>Home</code></td><td>Le header est écrit dans la page d'accueil. Avec plusieurs pages, il faudra l'extraire dans un composant <code>Layout</code> partagé.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Les commandes</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Commande (dans <code>front-react/</code>)</th><th>Effet</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm install</code></td><td>Installe les dépendances (une fois après un clone)</td></tr>
+        <tr><td><code>npm run dev</code></td><td>Lance le site sur <code>localhost:5173</code>. Ne vérifie pas les types.</td></tr>
+        <tr><td><code>npm run build</code></td><td>Vérifie les types TypeScript puis produit le site dans <code>dist/</code></td></tr>
+        <tr><td><code>npm run lint</code></td><td>Lance ESLint</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Le back doit tourner en même temps sur le port 8080, sinon la page affiche « Impossible de charger les produits ».</p>
+</section>
+
+<footer>Fiche construite à partir du dossier <code>front-react/</code> de MiniShop (React 19, Vite, TypeScript, React Router 7).</footer>
+
+</div>
+</body>
+</html>
