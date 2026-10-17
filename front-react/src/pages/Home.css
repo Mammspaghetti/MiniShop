@@ -533,3 +533,11 @@
     transform: none;
   }
 }
+
+.status-hint {
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font-size: 14px;
+}

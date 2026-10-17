@@ -46,14 +46,23 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [slowStart, setSlowStart] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // l'hébergement gratuit met le back en veille : le réveil peut prendre ~1 min
+    const timer = setTimeout(() => setSlowStart(true), 4000);
+
     getProducts()
       .then(setProducts)
       .catch(() => setError("Impossible de charger les produits"))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        clearTimeout(timer);
+        setLoading(false);
+      });
+
+    return () => clearTimeout(timer);
   }, []);
 
   const scrollProducts = (direction: "left" | "right") => {
@@ -183,6 +192,13 @@ export default function Home() {
               </button>
             </div>
           </div>
+
+          {loading && slowStart && (
+            <p className="status-hint">
+              Le serveur se réveille, le premier chargement peut prendre
+              jusqu'à une minute…
+            </p>
+          )}
 
           {error ? (
             <p className="status status-error">{error}</p>
